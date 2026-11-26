@@ -1,0 +1,6 @@
+{
+  "name": "NutriAgenda",
+  "description": "Sistema de gestão clínica para nutricionistas com cadastro de pacientes, lembretes diários de acompanhamento semanal no chat e controle de retornos mensais.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
