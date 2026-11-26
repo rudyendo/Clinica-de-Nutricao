@@ -251,7 +251,7 @@ export default function App() {
               <Menu className="h-5 w-5" />
             </button>
             <span className="font-display text-sm font-bold tracking-wider text-slate-900">
-              NUTRIAGENDA
+              AMANDA MUNAY
             </span>
           </div>
 

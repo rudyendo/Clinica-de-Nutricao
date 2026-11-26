@@ -33,6 +33,7 @@ const GOALS: PatientGoal[] = [
   'Saúde Clínica',
   'Nutrição Esportiva',
   'Materno-Infantil',
+  'Oncologia',
 ];
 
 const FREQUENCIES: AppointmentFrequency[] = [

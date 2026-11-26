@@ -6,7 +6,8 @@ export type PatientGoal =
   | 'Reeducação Alimentar'
   | 'Saúde Clínica'
   | 'Nutrição Esportiva'
-  | 'Materno-Infantil';
+  | 'Materno-Infantil'
+  | 'Oncologia';
 
 export type PatientStatus = 'ativo' | 'pausado' | 'alta';
 

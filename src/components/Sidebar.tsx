@@ -82,11 +82,11 @@ export function Sidebar({
         }`}
       >
         {/* Brand Header */}
-        <div className="relative flex flex-col items-center justify-center border-b border-slate-800/70 px-6 py-7">
+        <div className="relative flex flex-col items-center justify-center border-b border-slate-800/70 px-3 py-2.5">
           <button
             type="button"
             onClick={onCloseMobile}
-            className="absolute right-3 top-3 rounded-md p-2 text-slate-400 hover:bg-slate-800 hover:text-white lg:hidden"
+            className="absolute right-2.5 top-2.5 rounded-md p-2 text-slate-400 hover:bg-slate-800 hover:text-white lg:hidden"
             aria-label="Fechar menu"
           >
             <X className="h-4 w-4" />
@@ -95,14 +95,15 @@ export function Sidebar({
           <button
             type="button"
             onClick={() => handleNavClick('dashboard')}
-            className="text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
+            className="flex w-full items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            aria-label="Ir para o Dashboard"
           >
-            <span className="block font-display text-xl font-bold tracking-[0.14em] text-white">
-              NUTRIAGENDA
-            </span>
-            <span className="mt-1 block text-[10px] font-medium tracking-[0.28em] text-slate-400">
-              NUTRIÇÃO CLÍNICA
-            </span>
+            <img
+              src="/assets/aistudio/logo_amanda_branco_d74205be.png"
+              alt="Amanda Munay — Nutricionista"
+              referrerPolicy="no-referrer"
+              className="h-auto w-full max-w-[232px] object-contain mix-blend-screen"
+            />
           </button>
         </div>
 
