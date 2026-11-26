@@ -2,14 +2,22 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   createSeedPatients,
   createSeedTasks,
+  createSeedTransactions,
   DEFAULT_SETTINGS,
 } from '../data/seedData';
-import { AppSettings, DailyTask, InteractionLog, Patient } from '../types/patient';
-import { formatDateBR, getTodayISO } from '../utils/dateAndSchedule';
+import {
+  AppSettings,
+  DailyTask,
+  FinancialTransaction,
+  InteractionLog,
+  Patient,
+} from '../types/patient';
+import { addMonthsISO, formatDateBR, getTodayISO } from '../utils/dateAndSchedule';
 
 const PATIENTS_STORAGE_KEY = 'nutriagenda_patients_v1';
 const TASKS_STORAGE_KEY = 'nutriagenda_tasks_v1';
 const SETTINGS_STORAGE_KEY = 'nutriagenda_settings_v1';
+const FINANCE_STORAGE_KEY = 'nutriagenda_finance_v1';
 
 function generateId(prefix: string): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -63,9 +71,28 @@ function loadInitialSettings(): AppSettings {
   return DEFAULT_SETTINGS;
 }
 
+function loadInitialTransactions(): FinancialTransaction[] {
+  try {
+    const raw = localStorage.getItem(FINANCE_STORAGE_KEY);
+    if (!raw) {
+      const seeded = createSeedTransactions(getTodayISO());
+      localStorage.setItem(FINANCE_STORAGE_KEY, JSON.stringify(seeded));
+      return seeded;
+    }
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) return parsed;
+  } catch {
+    // Fallback
+  }
+  return createSeedTransactions(getTodayISO());
+}
+
 export function useClinicStore() {
   const [patients, setPatients] = useState<Patient[]>(loadInitialPatients);
   const [tasks, setTasks] = useState<DailyTask[]>(loadInitialTasks);
+  const [transactions, setTransactions] = useState<FinancialTransaction[]>(
+    loadInitialTransactions
+  );
   const [settings, setSettings] = useState<AppSettings>(loadInitialSettings);
 
   useEffect(() => {
@@ -83,6 +110,14 @@ export function useClinicStore() {
       // Ignore quota
     }
   }, [tasks]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(FINANCE_STORAGE_KEY, JSON.stringify(transactions));
+    } catch {
+      // Ignore quota
+    }
+  }, [transactions]);
 
   useEffect(() => {
     try {
@@ -115,6 +150,9 @@ export function useClinicStore() {
   const deletePatient = useCallback((id: string) => {
     setPatients((prev) => prev.filter((p) => p.id !== id));
     setTasks((prev) => prev.filter((t) => t.patientId !== id));
+    setTransactions((prev) =>
+      prev.map((tx) => (tx.patientId === id ? { ...tx, patientId: undefined } : tx))
+    );
   }, []);
 
   const logWeeklyCheckIn = useCallback(
@@ -263,6 +301,71 @@ export function useClinicStore() {
     setTasks((prev) => prev.filter((t) => t.id !== taskId));
   }, []);
 
+  const addTransaction = useCallback(
+    (
+      data: Omit<FinancialTransaction, 'id' | 'createdAt'>,
+      repeatMonths: number = 1
+    ) => {
+      const count = Math.max(1, Math.min(24, Math.floor(repeatMonths || 1)));
+      const nowISO = new Date().toISOString();
+      const todayISO = getTodayISO();
+      const created: FinancialTransaction[] = [];
+
+      for (let i = 0; i < count; i++) {
+        const isFirst = i === 0;
+        const dueDate = i === 0 ? data.dueDate : addMonthsISO(data.dueDate, i);
+        const description =
+          count > 1 ? `${data.description} (${i + 1}/${count})` : data.description;
+        const status = isFirst ? data.status : 'pendente';
+        const paidDate =
+          status === 'pago' ? data.paidDate || todayISO : undefined;
+
+        created.push({
+          ...data,
+          id: generateId('fin'),
+          description,
+          dueDate,
+          status,
+          paidDate,
+          createdAt: nowISO,
+        });
+      }
+
+      setTransactions((prev) => [...created, ...prev]);
+      return created;
+    },
+    []
+  );
+
+  const updateTransaction = useCallback(
+    (id: string, updates: Partial<FinancialTransaction>) => {
+      setTransactions((prev) =>
+        prev.map((tx) => (tx.id === id ? { ...tx, ...updates } : tx))
+      );
+    },
+    []
+  );
+
+  const toggleTransactionPaid = useCallback(
+    (id: string, paidDateISO?: string) => {
+      const effectivePaidDate = paidDateISO || getTodayISO();
+      setTransactions((prev) =>
+        prev.map((tx) => {
+          if (tx.id !== id) return tx;
+          if (tx.status === 'pago') {
+            return { ...tx, status: 'pendente', paidDate: undefined };
+          }
+          return { ...tx, status: 'pago', paidDate: effectivePaidDate };
+        })
+      );
+    },
+    []
+  );
+
+  const deleteTransaction = useCallback((id: string) => {
+    setTransactions((prev) => prev.filter((tx) => tx.id !== id));
+  }, []);
+
   const updateSettings = useCallback((updates: Partial<AppSettings>) => {
     setSettings((prev) => ({ ...prev, ...updates }));
   }, []);
@@ -270,13 +373,14 @@ export function useClinicStore() {
   const exportBackupJSON = useCallback(() => {
     const payload = {
       exportedAt: new Date().toISOString(),
-      version: 2,
+      version: 3,
       settings,
       patients,
       tasks,
+      transactions,
     };
     return JSON.stringify(payload, null, 2);
-  }, [patients, tasks, settings]);
+  }, [patients, tasks, transactions, settings]);
 
   const importBackupJSON = useCallback((jsonText: string): { ok: boolean; error?: string } => {
     try {
@@ -287,6 +391,9 @@ export function useClinicStore() {
       setPatients(parsed.patients);
       if (Array.isArray(parsed.tasks)) {
         setTasks(parsed.tasks);
+      }
+      if (Array.isArray(parsed.transactions)) {
+        setTransactions(parsed.transactions);
       }
       if (parsed.settings && typeof parsed.settings === 'object') {
         setSettings({ ...DEFAULT_SETTINGS, ...parsed.settings });
@@ -301,16 +408,19 @@ export function useClinicStore() {
     const today = getTodayISO();
     setPatients(createSeedPatients(today));
     setTasks(createSeedTasks(today));
+    setTransactions(createSeedTransactions(today));
   }, []);
 
   const clearAllPatients = useCallback(() => {
     setPatients([]);
     setTasks([]);
+    setTransactions([]);
   }, []);
 
   return {
     patients,
     tasks,
+    transactions,
     settings,
     addPatient,
     updatePatient,
@@ -323,6 +433,10 @@ export function useClinicStore() {
     addTask,
     toggleTask,
     deleteTask,
+    addTransaction,
+    updateTransaction,
+    toggleTransactionPaid,
+    deleteTransaction,
     updateSettings,
     exportBackupJSON,
     importBackupJSON,

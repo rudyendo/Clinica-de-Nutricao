@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Menu, UserPlus } from 'lucide-react';
 import { AppointmentModal, AppointmentModalMode } from './components/AppointmentModal';
 import { DashboardView } from './components/DashboardView';
+import { FinanceModal } from './components/FinanceModal';
+import { FinanceView } from './components/FinanceView';
 import { MessageComposerModal, MessagePurpose } from './components/MessageComposerModal';
 import { PatientDetailDrawer } from './components/PatientDetailDrawer';
 import { PatientFormModal } from './components/PatientFormModal';
@@ -11,7 +13,12 @@ import { SettingsView } from './components/SettingsView';
 import { ActiveTab, Sidebar } from './components/Sidebar';
 import { TaskModal } from './components/TaskModal';
 import { useClinicStore } from './storage/useClinicStore';
-import { DailyTask, Patient } from './types/patient';
+import {
+  DailyTask,
+  FinancialTransaction,
+  Patient,
+  TransactionType,
+} from './types/patient';
 import {
   buildUnifiedWorkweekItems,
   evaluatePatientReminders,
@@ -23,6 +30,7 @@ export default function App() {
   const {
     patients,
     tasks,
+    transactions,
     settings,
     addPatient,
     updatePatient,
@@ -35,6 +43,10 @@ export default function App() {
     addTask,
     toggleTask,
     deleteTask,
+    addTransaction,
+    updateTransaction,
+    toggleTransactionPaid,
+    deleteTransaction,
     updateSettings,
     exportBackupJSON,
     importBackupJSON,
@@ -66,6 +78,16 @@ export default function App() {
     mode: AppointmentModalMode;
   }>({ patient: null, mode: 'schedule' });
 
+  const [financeModalState, setFinanceModalState] = useState<{
+    isOpen: boolean;
+    defaultType: TransactionType;
+    editingTransaction: FinancialTransaction | null;
+  }>({
+    isOpen: false,
+    defaultType: 'receita',
+    editingTransaction: null,
+  });
+
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -81,6 +103,17 @@ export default function App() {
   const selectedPatient = useMemo(
     () => patients.find((p) => p.id === selectedPatientId) || null,
     [patients, selectedPatientId]
+  );
+
+  const overdueFinanceCount = useMemo(
+    () =>
+      transactions.filter(
+        (tx) =>
+          tx.type === 'receita' &&
+          tx.status === 'pendente' &&
+          tx.dueDate < todayISO
+      ).length,
+    [transactions, todayISO]
   );
 
   // Compute counters for sidebar and daily reminders
@@ -225,6 +258,23 @@ export default function App() {
     showToast('Tarefa adicionada ao cronograma.');
   };
 
+  const handleSaveTransaction = (
+    data: Omit<FinancialTransaction, 'id' | 'createdAt'>,
+    repeatMonths: number
+  ) => {
+    if (financeModalState.editingTransaction) {
+      updateTransaction(financeModalState.editingTransaction.id, data);
+      showToast('Lançamento financeiro atualizado.');
+    } else {
+      addTransaction(data, repeatMonths);
+      showToast(
+        repeatMonths > 1
+          ? `${repeatMonths} lançamentos mensais adicionados.`
+          : 'Lançamento financeiro registrado.'
+      );
+    }
+  };
+
   return (
     <div className="flex min-h-screen bg-[#F4F6FA] text-slate-900">
       <Sidebar
@@ -233,6 +283,7 @@ export default function App() {
         todayPendingCount={todayPendingCount}
         pendingBookingsCount={pendingBookingsCount}
         totalActivePatients={activeCount}
+        overdueFinanceCount={overdueFinanceCount}
         nutritionistName={settings.nutritionistName}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
@@ -333,6 +384,37 @@ export default function App() {
             />
           )}
 
+          {activeTab === 'finance' && (
+            <FinanceView
+              transactions={transactions}
+              patients={patients}
+              referenceDateISO={todayISO}
+              onNewTransaction={(defaultType) =>
+                setFinanceModalState({
+                  isOpen: true,
+                  defaultType,
+                  editingTransaction: null,
+                })
+              }
+              onEditTransaction={(tx) =>
+                setFinanceModalState({
+                  isOpen: true,
+                  defaultType: tx.type,
+                  editingTransaction: tx,
+                })
+              }
+              onTogglePaid={(txId) => {
+                toggleTransactionPaid(txId, todayISO);
+                showToast('Situação financeira atualizada.');
+              }}
+              onDeleteTransaction={(txId) => {
+                deleteTransaction(txId);
+                showToast('Lançamento excluído.');
+              }}
+              onSelectPatient={(p) => setSelectedPatientId(p.id)}
+            />
+          )}
+
           {activeTab === 'settings' && (
             <SettingsView
               settings={settings}
@@ -418,6 +500,22 @@ export default function App() {
         onClose={() => setApptModalState({ patient: null, mode: 'schedule' })}
         onSchedule={handleScheduleAppointment}
         onComplete={handleCompleteAppointment}
+      />
+
+      {/* Financial Transaction Modal */}
+      <FinanceModal
+        isOpen={financeModalState.isOpen}
+        defaultType={financeModalState.defaultType}
+        editingTransaction={financeModalState.editingTransaction}
+        patients={patients}
+        onClose={() =>
+          setFinanceModalState((prev) => ({
+            ...prev,
+            isOpen: false,
+            editingTransaction: null,
+          }))
+        }
+        onSave={handleSaveTransaction}
       />
 
       {/* Subtle Toast Confirmation */}

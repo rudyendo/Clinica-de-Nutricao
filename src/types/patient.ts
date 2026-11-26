@@ -80,6 +80,33 @@ export interface DailyTask {
   createdAt: string;
 }
 
+export type TransactionType = 'receita' | 'despesa';
+
+export type TransactionStatus = 'pago' | 'pendente';
+
+export type PaymentMethod =
+  | 'Pix'
+  | 'Cartão de Crédito'
+  | 'Cartão de Débito'
+  | 'Dinheiro'
+  | 'Transferência'
+  | 'Boleto';
+
+export interface FinancialTransaction {
+  id: string;
+  type: TransactionType;
+  description: string;
+  category: string;
+  amount: number; // BRL value
+  dueDate: string; // YYYY-MM-DD
+  paidDate?: string; // YYYY-MM-DD
+  status: TransactionStatus;
+  paymentMethod?: PaymentMethod;
+  patientId?: string;
+  notes?: string;
+  createdAt: string;
+}
+
 export interface AppSettings {
   nutritionistName: string;
   defaultReminderLeadDays: number;

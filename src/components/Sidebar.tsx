@@ -3,11 +3,17 @@ import {
   CalendarDays,
   Repeat,
   Users,
+  Wallet,
   X,
 } from 'lucide-react';
 import { getInitials } from '../utils/dateAndSchedule';
 
-export type ActiveTab = 'dashboard' | 'patients' | 'schedule' | 'settings';
+export type ActiveTab =
+  | 'dashboard'
+  | 'patients'
+  | 'schedule'
+  | 'finance'
+  | 'settings';
 
 interface SidebarProps {
   activeTab: ActiveTab;
@@ -15,6 +21,7 @@ interface SidebarProps {
   todayPendingCount: number;
   pendingBookingsCount: number;
   totalActivePatients: number;
+  overdueFinanceCount: number;
   nutritionistName: string;
   mobileOpen: boolean;
   onCloseMobile: () => void;
@@ -26,6 +33,7 @@ export function Sidebar({
   todayPendingCount,
   pendingBookingsCount,
   totalActivePatients,
+  overdueFinanceCount,
   nutritionistName,
   mobileOpen,
   onCloseMobile,
@@ -53,6 +61,12 @@ export function Sidebar({
       label: 'Retornos Mensais',
       icon: Repeat,
       count: pendingBookingsCount,
+    },
+    {
+      id: 'finance',
+      label: 'Financeiro',
+      icon: Wallet,
+      count: overdueFinanceCount,
     },
     {
       id: 'settings',

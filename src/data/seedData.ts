@@ -1,4 +1,4 @@
-import { AppSettings, DailyTask, Patient } from '../types/patient';
+import { AppSettings, DailyTask, FinancialTransaction, Patient } from '../types/patient';
 import {
   addDaysISO,
   addMonthsISO,
@@ -340,6 +340,115 @@ export function createSeedTasks(referenceDateISO: string = getTodayISO()): Daily
       patientId: 'pac-juliana-barros',
       completed: false,
       createdAt: `${mondayISO}T09:00:00`,
+    },
+  ];
+}
+
+export function createSeedTransactions(
+  referenceDateISO: string = getTodayISO()
+): FinancialTransaction[] {
+  const ym = referenceDateISO.slice(0, 7);
+  const yesterday = addDaysISO(referenceDateISO, -1);
+
+  return [
+    {
+      id: 'fin-seed-1',
+      type: 'receita',
+      description: 'Plano Acompanhamento 12 meses — Parcela 3/12',
+      category: 'Plano / Pacote',
+      amount: 380,
+      dueDate: `${ym}-05`,
+      paidDate: `${ym}-05`,
+      status: 'pago',
+      paymentMethod: 'Pix',
+      patientId: 'pac-mariana-costa',
+      createdAt: `${ym}-05T09:00:00`,
+    },
+    {
+      id: 'fin-seed-2',
+      type: 'receita',
+      description: 'Plano Acompanhamento 12 meses — Parcela 4/12',
+      category: 'Plano / Pacote',
+      amount: 380,
+      dueDate: `${ym}-10`,
+      paidDate: `${ym}-10`,
+      status: 'pago',
+      paymentMethod: 'Cartão de Crédito',
+      patientId: 'pac-lucas-ferreira',
+      createdAt: `${ym}-10T10:30:00`,
+    },
+    {
+      id: 'fin-seed-3',
+      type: 'receita',
+      description: 'Consulta + Bioimpedância',
+      category: 'Consulta Avulsa',
+      amount: 320,
+      dueDate: `${ym}-12`,
+      paidDate: `${ym}-12`,
+      status: 'pago',
+      paymentMethod: 'Pix',
+      patientId: 'pac-thiago-rocha',
+      createdAt: `${ym}-12T14:00:00`,
+    },
+    {
+      id: 'fin-seed-4',
+      type: 'receita',
+      description: 'Plano Gestação 6 meses — Parcela 2/6',
+      category: 'Plano / Pacote',
+      amount: 420,
+      dueDate: yesterday,
+      status: 'pendente',
+      paymentMethod: 'Pix',
+      patientId: 'pac-juliana-barros',
+      notes: 'Aguardando comprovante do Pix',
+      createdAt: `${ym}-01T09:00:00`,
+    },
+    {
+      id: 'fin-seed-5',
+      type: 'receita',
+      description: 'Retorno + Ajuste de Cardápio',
+      category: 'Retorno',
+      amount: 290,
+      dueDate: addDaysISO(referenceDateISO, 2),
+      status: 'pendente',
+      paymentMethod: 'Cartão de Crédito',
+      patientId: 'pac-camila-nogueira',
+      createdAt: `${referenceDateISO}T08:00:00`,
+    },
+    {
+      id: 'fin-seed-6',
+      type: 'despesa',
+      description: 'Aluguel da Sala e Condomínio',
+      category: 'Aluguel / Sala',
+      amount: 1450,
+      dueDate: `${ym}-08`,
+      paidDate: `${ym}-08`,
+      status: 'pago',
+      paymentMethod: 'Transferência',
+      createdAt: `${ym}-08T11:00:00`,
+    },
+    {
+      id: 'fin-seed-7',
+      type: 'despesa',
+      description: 'Software de Cálculo Nutricional',
+      category: 'Sistema / Softwares',
+      amount: 119.9,
+      dueDate: `${ym}-15`,
+      paidDate: `${ym}-15`,
+      status: 'pago',
+      paymentMethod: 'Cartão de Crédito',
+      createdAt: `${ym}-15T09:00:00`,
+    },
+    {
+      id: 'fin-seed-8',
+      type: 'despesa',
+      description: 'Anuidade CRN / Impostos Mensais',
+      category: 'Impostos / CRN',
+      amount: 240,
+      dueDate: addDaysISO(referenceDateISO, 3),
+      status: 'pendente',
+      paymentMethod: 'Boleto',
+      createdAt: `${ym}-01T09:00:00`,
     },
   ];
 }
